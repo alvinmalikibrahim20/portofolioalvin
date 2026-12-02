@@ -1,9 +1,9 @@
 <template>
   <!-- Decorative illustration of the hero copy: a laptop (web) and phone (mobile) in sync, with the systems
        behind them (API, database, ERP) appearing on scroll. Desktop gets the live WebGL scene; phones,
-       reduced-motion visitors and crawlers get a still rendered from the same scene. -->
+       reduced-motion visitors and crawlers get a studio illustration of the devices. -->
   <div ref="stage" class="hero-stage" aria-hidden="true">
-    <img src="/images/hero-scene.webp" alt="" width="1200" height="900" class="hero-still" decoding="async" />
+    <img src="/images/hero-studio.webp" alt="" width="1200" height="900" class="hero-still" decoding="async" />
     <div ref="host" class="hero-3d">
       <span v-for="label in labels" :key="label" class="sys-label">{{ label }}</span>
     </div>
@@ -27,7 +27,7 @@ onMounted(() => {
 
 <style scoped>
 .hero-stage { position: relative; aspect-ratio: 4 / 3; }
-.hero-still { width: 100%; height: 100%; object-fit: contain; transition: opacity .8s; }
+.hero-still { border-radius: 1.25rem; width: 100%; height: 100%; object-fit: contain; transition: opacity .8s; }
 .hero-3d { position: absolute; inset: -14% -24% -12% -14%; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
 .hero-stage.is-live .hero-still { opacity: 0; }
 .hero-stage.is-live .hero-3d { opacity: 1; }
