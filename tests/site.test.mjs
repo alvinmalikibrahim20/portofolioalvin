@@ -28,7 +28,7 @@ test('every image the home page references, and every asset the 3D scenes load, 
   for (const name of ['tunas-auction', 'finance-operations', 'racer-robot']) {
     assert.ok(images.includes(`/images/projects/${name}-studio.webp`))
   }
-  const scripted = ['hero', 'auction', 'finance', 'robotics'].map((n) => `/images/depth/${n}.png`)
+  const scripted = ['hero', 'auction', 'robotics'].map((n) => `/images/stage/${n}.webp`)
     .concat(Array.from({ length: 24 }, (_, i) => `/images/plane/fold-${String(i).padStart(2, '0')}.webp`))
   for (const path of [...images, ...scripted]) await access(resolve(root, '.' + path))
 })
