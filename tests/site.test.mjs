@@ -25,8 +25,10 @@ test('every image the home page references, and every asset the 3D scenes load, 
   const html = await htmlFor('/')
   const images = [...html.matchAll(/src="(\/images\/[^"]+)"/g)].map((m) => m[1])
   assert.ok(images.includes('/images/hero-studio.webp'), 'hero still is in the prerendered HTML')
-  // Loaded from JavaScript, so not visible in the HTML.
-  const scripted = ['hero-real', 'auction', 'finance', 'robotics'].map((n) => `/models/${n}.glb`)
+  for (const name of ['tunas-auction', 'finance-operations', 'racer-robot']) {
+    assert.ok(images.includes(`/images/projects/${name}-studio.webp`))
+  }
+  const scripted = ['hero', 'auction', 'finance', 'robotics'].map((n) => `/images/depth/${n}.png`)
     .concat(Array.from({ length: 24 }, (_, i) => `/images/plane/fold-${String(i).padStart(2, '0')}.webp`))
   for (const path of [...images, ...scripted]) await access(resolve(root, '.' + path))
 })
