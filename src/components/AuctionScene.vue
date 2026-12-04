@@ -1,7 +1,9 @@
 <template>
   <figure class="mb-5">
     <div ref="root" class="auction">
-      <StudioScene scene="auction" src="/images/projects/tunas-auction-studio.webp" alt="Illustration of a silver passenger car on an auction turntable with a wooden gavel in the foreground" :width="1280" :height="800" />
+      <!-- Still render of the final moment: what phones, reduced-motion visitors and crawlers see. -->
+      <img src="/images/projects/tunas-auction-scene.webp" alt="Illustration of a live vehicle auction: a car on a turntable, bid paddles raised and the gavel down" width="1280" height="800" class="auction-still" loading="lazy" decoding="async" />
+      <div class="auction-canvas" aria-hidden="true"></div>
       <div class="auction-hud" aria-hidden="true">
         <div class="flex justify-between items-start gap-3">
           <p class="chip"><span class="dot"></span>Live auction</p>
@@ -26,16 +28,27 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import StudioScene from './StudioScene.vue'
-import { useSceneStory } from '../scene-hud.js'
+import { onMounted, ref } from 'vue'
 const root = ref()
-useSceneStory(root, 'auction')
+onMounted(() => {
+  const desktop = matchMedia('(min-width: 1024px) and (pointer: fine)').matches
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (still) return
+  // Phones and data-saver: no WebGL, but the HUD still plays the scene's story when it scrolls into view.
+  if (!desktop || navigator.connection?.saveData) return void import('../scene-hud.js').then((m) => m.playHud(root.value, 'auction')).catch(() => {})
+  import('../scene-pin.js')
+    .then(({ pinScene }) => { const pin = pinScene(root.value, 1100); return import('../auction3d.js').then((m) => m.initAuction3D(root.value, pin)) })
+    .catch(() => {})
+})
 </script>
 
 <style scoped>
 .auction { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; background: #1C1B18; color: #FAF9F6; }
-.auction-hud { position: absolute; inset: 0; padding: clamp(14px, 3.2%, 30px); display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; background: linear-gradient(0deg, rgb(15 15 16 / .84), transparent 32%); }
+.auction-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .8s; }
+.auction.is-live .auction-still { opacity: 0; }
+.auction-canvas { position: absolute; inset: 0; }
+.auction-canvas :deep(canvas) { width: 100%; height: 100%; display: block; }
+.auction-hud { position: absolute; inset: 0; padding: clamp(14px, 3.2%, 30px); display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
 .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgb(250 249 246 / .2); border-radius: 999px; padding: 6px 12px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; background: rgb(28 27 24 / .5); backdrop-filter: blur(4px); }
 .dot { width: 7px; height: 7px; border-radius: 99px; background: #E0703A; animation: live 1.2s ease-in-out infinite; }
 @keyframes live { 50% { opacity: .25; } }
@@ -54,7 +67,6 @@ useSceneStory(root, 'auction')
   font-family: Newsreader, Georgia, serif; font-size: clamp(2rem, 7vw, 5rem); letter-spacing: .08em; text-transform: uppercase;
   opacity: 0; scale: 1.8; transition: opacity .25s, scale .35s cubic-bezier(.2, 1.6, .4, 1);
 }
-.stamp { top: auto; left: auto; right: 3%; bottom: 23%; translate: 0 0; font-size: clamp(1rem, 2.6vw, 2rem); }
 .stamp.is-on { opacity: 1; scale: 1; }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
 @media (max-width: 639px) { .lot { display: none; } }

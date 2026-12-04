@@ -1,7 +1,9 @@
 <template>
   <figure class="mb-5">
     <div ref="root" class="robotics">
-      <StudioScene scene="robotics" src="/images/projects/racer-robot-studio.webp" alt="Illustration of a two-wheeled teaching robot with infrared sensors following a marked track" :width="1280" :height="800" />
+      <!-- Still render: what phones, reduced-motion visitors and crawlers see. -->
+      <img src="/images/projects/racer-robot-scene.webp" alt="Illustration of a small line-follower robot on a circuit-board track, sending data to a cloud" width="1280" height="800" class="robotics-still" loading="lazy" decoding="async" />
+      <div class="robotics-canvas" aria-hidden="true"></div>
       <div class="robotics-hud" aria-hidden="true">
         <div class="flex justify-between items-start gap-3">
           <p class="chip">R&amp;D lab</p>
@@ -24,16 +26,27 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import StudioScene from './StudioScene.vue'
-import { useSceneStory } from '../scene-hud.js'
+import { onMounted, ref } from 'vue'
 const steps = [{ label: 'Sense', at: 0.1 }, { label: 'Send to cloud', at: 0.3 }, { label: 'Train model', at: 0.58 }, { label: 'Act', at: 0.8 }]
 const root = ref()
-useSceneStory(root, 'robotics')
+onMounted(() => {
+  const desktop = matchMedia('(min-width: 1024px) and (pointer: fine)').matches
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (still) return
+  // Phones and data-saver: no WebGL, but the HUD still plays the scene's story when it scrolls into view.
+  if (!desktop || navigator.connection?.saveData) return void import('../scene-hud.js').then((m) => m.playHud(root.value, 'robotics')).catch(() => {})
+  import('../scene-pin.js')
+    .then(({ pinScene }) => { const pin = pinScene(root.value, 1000); return import('../robotics3d.js').then((m) => m.initRobotics3D(root.value, pin)) })
+    .catch(() => {})
+})
 </script>
 
 <style scoped>
 .robotics { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; background: #1A1E1B; color: #FAF9F6; }
+.robotics-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .8s; }
+.robotics.is-live .robotics-still { opacity: 0; }
+.robotics-canvas { position: absolute; inset: 0; }
+.robotics-canvas :deep(canvas) { width: 100%; height: 100%; display: block; }
 .robotics-hud { position: absolute; inset: 0; padding: clamp(14px, 3.2%, 30px); display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
 .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgb(250 249 246 / .2); border-radius: 999px; padding: 6px 12px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; background: rgb(26 30 27 / .55); backdrop-filter: blur(4px); }
 .label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: rgb(250 249 246 / .6); }
@@ -50,7 +63,6 @@ useSceneStory(root, 'robotics')
   font-family: Newsreader, Georgia, serif; font-size: clamp(1.3rem, 3.4vw, 2.5rem); letter-spacing: .06em; text-transform: uppercase;
   opacity: 0; scale: 1.8; transition: opacity .25s, scale .35s cubic-bezier(.2, 1.6, .4, 1);
 }
-.stamp { top: auto; left: auto; right: 3%; bottom: 23%; translate: 0 0; font-size: clamp(1rem, 2.6vw, 2rem); }
 .stamp.is-on { opacity: 1; scale: 1; }
 @media (max-width: 639px) { .route { display: none; } }
 </style>

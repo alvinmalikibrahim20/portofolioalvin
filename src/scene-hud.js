@@ -1,68 +1,35 @@
-// Studio scenes use the same story timeline on pointer and touch devices.
-import { onMounted, onBeforeUnmount } from 'vue'
+// Phones get the project scenes as stills (no WebGL, no pinning). This replays each scene's story on its
+// HUD once the card is on screen: the counter runs, steps/bids arrive in order, the stamp lands.
+import gsap from 'gsap'
 
-const rupiah = new Intl.NumberFormat('id-ID')
-const formatRupiah = (amount) => 'Rp ' + rupiah.format(amount)
-const readings = new Intl.NumberFormat('en-US')
-const bids = [
-  [0, 120000000], [0.45, 124000000], [1.05, 128500000],
-  [1.7, 131000000], [2.4, 135000000],
-]
+const STORY = {
+  auction: { from: 120_000_000, to: 135_000_000, steps: '.history li', format: (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(n / 500_000) * 500_000) },
+  finance: { from: 24, to: 0, steps: '[data-at]', format: (n) => String(Math.round(n)) },
+  robotics: { from: 0, to: 1248, steps: '[data-at]', format: (n) => new Intl.NumberFormat('en-US').format(Math.round(n)) },
+}
 
-export function useSceneStory(root, kind) {
-  let cleanup
-  let disposed = false
-  onMounted(async () => {
-    const { default: gsap } = await import('gsap')
-    if (disposed) return
-    const el = root.value
-    const counter = el.querySelector('.price, .count')
-    const stamp = el.querySelector('.stamp')
-    const steps = [...el.querySelectorAll('[data-at]')]
-    const history = [...el.querySelectorAll('.history li')].reverse()
-    const finalText = counter.textContent
-    const media = gsap.matchMedia()
-    media.add('(prefers-reduced-motion: no-preference)', () => {
-      const timeline = gsap.timeline({ paused: true })
-      const opening = kind === 'finance' ? 24 : 0
-      const state = { value: opening }
-      const reset = () => {
-        counter.textContent = kind === 'auction' ? formatRupiah(bids[0][1]) : String(opening)
-        steps.forEach(step => step.classList.remove('done'))
-        stamp.classList.remove('is-on')
-        history.forEach(row => { row.style.opacity = '0' })
-      }
-      reset()
-      if (kind === 'auction') {
-        bids.forEach(([time, amount], index) => {
-          timeline.call(() => {
-            counter.textContent = formatRupiah(amount)
-            if (index >= 2) history[index - 2].style.opacity = '1'
-          }, null, time)
-        })
-      } else {
-        timeline.to(state, {
-          value: kind === 'finance' ? 0 : 1248, duration: 2.5, ease: 'power1.inOut',
-          onUpdate: () => { counter.textContent = readings.format(Math.round(state.value)) },
-        }, 0)
-        steps.forEach(step => timeline.call(() => step.classList.add('done'), null, Number(step.dataset.at) * 2.7))
-      }
-      timeline.call(() => stamp.classList.add('is-on'), null, 2.85)
-      const observer = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) timeline.play()
-        else { timeline.pause(0, true); reset() }
-      }, { threshold: 0.12 })
-      observer.observe(el)
-      return () => {
-        observer.disconnect()
-        timeline.kill()
-        steps.forEach(step => step.classList.add('done'))
-        history.forEach(row => row.style.removeProperty('opacity'))
-        stamp.classList.add('is-on')
-        counter.textContent = finalText
-      }
-    })
-    cleanup = () => media.revert()
-  })
-  onBeforeUnmount(() => { disposed = true; cleanup?.() })
+export function playHud(root, kind) {
+  const { from, to, steps: stepSel, format } = STORY[kind]
+  const counter = root.querySelector('.price, .count'), stamp = root.querySelector('.stamp'), still = root.querySelector('img')
+  const steps = [...root.querySelectorAll(stepSel)]
+  if (kind === 'auction') steps.reverse() // history lists newest first; play oldest bid first
+  const isBid = kind === 'auction'
+
+  // Back to the opening state (the prerendered HTML shows the end state).
+  stamp.classList.remove('is-on')
+  counter.textContent = format(from)
+  steps.forEach((s) => (isBid ? gsap.set(s, { opacity: 0, y: 8 }) : s.classList.remove('done')))
+  gsap.set(still, { scale: 1.08, transformOrigin: '50% 60%' })
+
+  const io = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return
+    io.disconnect()
+    const n = { v: from }
+    const tl = gsap.timeline()
+    tl.to(still, { scale: 1, duration: 3.2, ease: 'power2.out' }, 0)
+      .to(n, { v: to, duration: 2.4, ease: 'power1.inOut', onUpdate: () => { counter.textContent = format(n.v) } }, 0.2)
+    steps.forEach((s, i) => tl.call(() => (isBid ? gsap.to(s, { opacity: 1, y: 0, duration: 0.4 }) : s.classList.add('done')), null, 0.4 + (i * 2.2) / steps.length))
+    tl.call(() => stamp.classList.add('is-on'), null, 2.8)
+  }, { threshold: 0.5 })
+  io.observe(root)
 }

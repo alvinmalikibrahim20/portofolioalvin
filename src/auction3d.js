@@ -19,25 +19,14 @@ export async function initAuction3D(root, pin) {
   const host = root.querySelector('.auction-canvas')
   const priceEl = root.querySelector('.price'), historyEl = root.querySelector('.history'), stampEl = root.querySelector('.stamp')
 
-  const { scene, camera, model, start } = await createStage(host, { modelUrl: '/models/auction.glb', fov: 32, envIntensity: 0.92, watch: root })
+  const { scene, camera, model, start } = await createStage(host, { modelUrl: '/models/auction.glb', fov: 32, envIntensity: 0.55, watch: root })
   const spot = new THREE.SpotLight(0xfff1e0, 60, 20, 0.5, 0.6)
-  spot.position.set(-3, 7, 4)
+  spot.position.set(0, 9, 2)
   spot.target.position.set(0, 0.5, 0)
   scene.add(spot, spot.target, floorBlob(14, 10, 'rgba(240,237,229,0.10)'))
   const rim = new THREE.DirectionalLight(0xa8501f, 1.2)
   rim.position.set(-6, 3, -4)
-  const fill = new THREE.DirectionalLight(0xdbe9ff, 1.4)
-  fill.position.set(5, 4, 2)
-  scene.add(rim, fill)
-
-  // The turntable trim shares the original paint. Apply silver clearcoat only to the car.
-  const car = model.getObjectByName('Car')
-  const pearl = new THREE.MeshPhysicalMaterial({
-    color: 0xbfc1c2, metalness: 0.8, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.13,
-  })
-  car.traverse((part) => {
-    if (part.isMesh && part.material.name === 'Paint') part.material = pearl
-  })
+  scene.add(rim)
 
   const table = model.getObjectByName('Turntable')
   const gavel = model.getObjectByName('Gavel')
@@ -50,11 +39,11 @@ export async function initAuction3D(root, pin) {
   let p = 0
 
   let shown = -1, shownPrice = BIDS[0].price
+  root.classList.add('is-live')
   stampEl.classList.remove('is-on')
 
   start((t, mouse) => {
     p += (pin.progress - p) * 0.08
-    root.classList.toggle('is-live', p > 0.015 && p < 0.985)
 
     // Bids → price counter, history, paddles.
     const current = BIDS.reduce((idx, bid, i) => (p >= bid.at ? i : idx), 0)

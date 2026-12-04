@@ -27,7 +27,6 @@ export const projects = [
   },
   {
     slug: 'finance-operations',
-    image: { src: '/images/projects/finance-operations-studio.webp', width: 1280, height: 800, alt: 'Illustration of auction paperwork, matching ledger entries on a laptop and an ERP server', caption: 'Studio illustration of the auction-to-ERP reconciliation workflow.' },
     scene: 'finance', // home card shows the 3D reconciliation flow (FinanceScene.vue)
     title: 'Finance operations & ERP integration',
     period: '2024 — present',
@@ -55,7 +54,6 @@ export const projects = [
   },
   {
     slug: 'racer-robot',
-    image: { src: '/images/projects/racer-robot-studio.webp', width: 1280, height: 800, alt: 'Illustration of a two-wheeled teaching robot with infrared sensors following a marked track', caption: 'Studio illustration of a line-following robot used to explain sensing and control.' },
     scene: 'robotics', // home card shows the robotics R&D scene (RoboticsScene.vue)
     // TODO(alvin): optionally name specific IoT/ML prototypes and tools (e.g. boards, languages) once you want them listed.
     title: 'Racer Robot: robotics training, R&D, and the web',

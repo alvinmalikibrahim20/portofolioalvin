@@ -1,6 +1,6 @@
 // Three.js hero: realistic laptop (web) + phone (mobile) from blender/hero_real.py, live UI on the screens,
 // and the systems behind them (API, database, ERP). Loaded lazily by Hero3D.vue on desktop only.
-import { THREE, createStage, floorBlob, ease, clamp01 } from './three-stage.js'
+import { THREE, createStage, ease, clamp01 } from './three-stage.js'
 
 const C = { bg: '#FAF9F6', panel: '#F0EDE5', line: '#E7E4DC', ink: '#1C1B18', muted: '#6B685F', accent: '#A8501F', ok: '#3F7D4E' }
 
@@ -165,19 +165,16 @@ export async function initHero3D(host, section, { settled = false } = {}) {
   const { renderer, scene, camera, model, start } = await createStage(host, { modelUrl: '/models/hero-real.glb', watch: section })
   // Real-time shadows are the costliest part of the hero; skip them on low-core / low-memory laptops.
   renderer.shadowMap.enabled = (navigator.hardwareConcurrency ?? 8) > 4 && (navigator.deviceMemory ?? 8) > 4
-  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
   camera.position.set(0.6, 2.8, 11)
   camera.lookAt(0.6, 0.6, -0.6) // keeps devices + systems inside the 4:3 stage (the still is cropped to it)
-  const key = new THREE.DirectionalLight(0xfff3e6, 2.2)
-  key.position.set(-4, 7, 5)
+  const key = new THREE.DirectionalLight(0xfff1e0, 2.0)
+  key.position.set(4, 8, 5)
   key.castShadow = true
   key.shadow.mapSize.set(1024, 1024)
-  key.shadow.normalBias = 0.012
-  key.shadow.radius = 3
+  key.shadow.radius = 6
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 })
-  const rim = new THREE.DirectionalLight(0xe5efff, 1.25)
-  rim.position.set(4, 3, -4)
-  scene.add(key, rim)
+  scene.add(key)
 
   const lid = model.getObjectByName('Lid')
   const phone = model.getObjectByName('Phone')
@@ -186,16 +183,7 @@ export async function initHero3D(host, section, { settled = false } = {}) {
   const screenMat = (tex) => new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })
   laptopScreen.material = screenMat(laptopUI.tex)
   phoneScreen.material = screenMat(phoneUI.tex)
-  model.traverse((mesh) => {
-    if (!mesh.isMesh) return
-    mesh.castShadow = true
-    mesh.receiveShadow = true
-    // Lighter anodized chassis with a satin finish under the studio lights.
-    if (mesh.material.name === 'Aluminium') {
-      mesh.material.color.set('#aaa8a5')
-      mesh.material.roughness = 0.34
-    }
-  })
+  model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
 
   // Centre the model on a pivot so rotations look balanced.
   const box = new THREE.Box3().setFromObject(model)
@@ -205,13 +193,7 @@ export async function initHero3D(host, section, { settled = false } = {}) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), new THREE.ShadowMaterial({ opacity: 0.16 }))
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
-  const base = model.getObjectByName('LaptopBase')
-  const footprint = new THREE.Box3().setFromObject(base)
-  const size = footprint.getSize(new THREE.Vector3())
-  const contact = floorBlob(size.x * 1.45, size.z * 1.55, 'rgba(48,36,27,0.38)')
-  footprint.getCenter(contact.position)
-  contact.position.y = 0.002
-  rig.add(model, floor, contact)
+  rig.add(model, floor)
   scene.add(rig)
   rig.updateMatrixWorld(true)
 

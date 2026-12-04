@@ -1,7 +1,9 @@
 <template>
   <figure class="mb-5">
     <div ref="root" class="finance">
-      <StudioScene scene="finance" src="/images/projects/finance-operations-studio.webp" alt="Illustration of auction paperwork, matching ledger entries on a laptop and an ERP server" :width="1280" :height="800" />
+      <!-- Still render of the reconciled state: what phones, reduced-motion visitors and crawlers see. -->
+      <img src="/images/projects/finance-operations-scene.webp" alt="Illustration of auction operations, the finance console and the ERP as three pillars, with payments and records flowing between them and both ledgers aligned" width="1280" height="800" class="finance-still" loading="lazy" decoding="async" />
+      <div class="finance-canvas" aria-hidden="true"></div>
       <div class="finance-hud" aria-hidden="true">
         <div class="flex justify-between items-start gap-3">
           <p class="chip">Finance sync</p>
@@ -25,21 +27,32 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import StudioScene from './StudioScene.vue'
-import { useSceneStory } from '../scene-hud.js'
+import { onMounted, ref } from 'vue'
 const labels = ['Auction operations', 'Finance console', 'ERP integration']
 const steps = [{ label: 'Payments', at: 0.2 }, { label: 'Refunds', at: 0.38 }, { label: 'Settlement', at: 0.56 }, { label: 'ERP sync', at: 0.74 }]
 const root = ref()
-useSceneStory(root, 'finance')
+onMounted(() => {
+  const desktop = matchMedia('(min-width: 1024px) and (pointer: fine)').matches
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (still) return
+  // Phones and data-saver: no WebGL, but the HUD still plays the scene's story when it scrolls into view.
+  if (!desktop || navigator.connection?.saveData) return void import('../scene-hud.js').then((m) => m.playHud(root.value, 'finance')).catch(() => {})
+  import('../scene-pin.js')
+    .then(({ pinScene }) => { const pin = pinScene(root.value, 1000); return import('../finance3d.js').then((m) => m.initFinance3D(root.value, pin)) })
+    .catch(() => {})
+})
 </script>
 
 <style scoped>
 .finance { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; background: #EFEAE0; color: #1C1B18; }
+.finance-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .8s; }
+.finance.is-live .finance-still { opacity: 0; }
+.finance-canvas { position: absolute; inset: 0; }
+.finance-canvas :deep(canvas) { width: 100%; height: 100%; display: block; }
 .finance-hud { position: absolute; inset: 0; padding: clamp(14px, 3.2%, 30px); display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
 .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgb(28 27 24 / .15); border-radius: 999px; padding: 6px 12px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; background: rgb(250 249 246 / .7); backdrop-filter: blur(4px); }
 .pillar-label {
-  position: absolute; top: 70%; translate: -50% 0; white-space: nowrap;
+  position: absolute; top: 76%; translate: -50% 0; white-space: nowrap;
   font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 999px; background: rgb(250 249 246 / .85);
   border: 1px solid rgb(28 27 24 / .1); transition: background-color .3s, color .3s;
 }
@@ -58,7 +71,6 @@ useSceneStory(root, 'finance')
   font-family: Newsreader, Georgia, serif; font-size: clamp(1.3rem, 3.4vw, 2.5rem); letter-spacing: .06em; text-transform: uppercase;
   opacity: 0; scale: 1.8; transition: opacity .25s, scale .35s cubic-bezier(.2, 1.6, .4, 1);
 }
-.stamp { top: auto; left: auto; right: 3%; bottom: 23%; translate: 0 0; font-size: clamp(1rem, 2.6vw, 2rem); }
 .stamp.is-on { opacity: 1; scale: 1; }
 @media (max-width: 639px) { .route, .pillar-label { display: none; } }
 </style>
